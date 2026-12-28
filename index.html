@@ -1,0 +1,378 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Japan 2027 trip planner</title>
+<meta name="claude:search" content="A phone trip planner for Japan, May 18 to June 12, 2027. Edit a day-by-day itinerary, add ideas to days, adjust an estimated budget and tick off a pre-trip checklist.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+.pin{background:#00777c;color:#fff;border:2px solid #fff;border-radius:50%;text-align:center;line-height:22px;font-weight:700}
+:root{--bg:#f2f6f7;--card:#fff;--ink:#17303a;--mute:#5b7079;--line:#d3e0e3;--go:#00777c;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1d22;--card:#172b32;--ink:#e6f2f3;--mute:#9db4ba;--line:#2c464f;--go:#39c5bb;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1d22;--card:#172b32;--ink:#e6f2f3;--mute:#9db4ba;--line:#2c464f;--go:#39c5bb;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:16px 16px 90px}h1{margin:0}h2{margin:22px 0 4px;color:var(--go);font-size:1.15rem}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px}
+nav button{flex:1;border:0;border-radius:0;padding:15px 2px}nav .on{color:var(--go);box-shadow:inset 0 3px var(--go)}
+.c{background:var(--card);border-radius:10px;padding:10px 12px;margin:8px 0}.r{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0}
+small{color:var(--mute)}.x{border:0;color:var(--mute)}select{max-width:100%}input[type=number]{width:6rem}
+nav button{font-size:13px;min-width:0}
+.c{border:1px solid var(--line)}h1{margin-bottom:4px}a{display:inline-block;padding:5px 0}button{min-height:38px;cursor:pointer}
+.warn{color:var(--go)}
+.days,.chips{display:flex;gap:6px;overflow-x:auto;padding:6px 0}.days button,.chips button{flex:none}button.on,button.go{background:var(--go);color:var(--card)}nav button.on{background:var(--card);color:var(--go)}
+.wide{width:100%;margin:6px 0}.add{border:2px dashed var(--line);color:var(--go);padding:14px}.lock{border-style:dashed;color:var(--mute)}
+</style></head><body><main id=v></main><nav id=n></nav>
+<script>
+// name, city, est $, type, note
+const I=[
+['Arrive, settle in, early night','Tokyo',0,'Basics',''],
+['Asakusa and Kuramae wander','Tokyo',5,'Sights','Old streets, craft shops'],
+['JGSDF PR Center (Rikkun Land), Asaka','Tokyo',8,'JSDF','Army vehicles and tech. Check opening days and booking'],
+['Odaiba: life-size Unicorn Gundam and Miraikan','Tokyo',12,'Mecha','Robots and future tech'],
+['Small Worlds miniature museum','Tokyo',18,'Unique','Tiny moving cities'],
+['Akihabara: Miku goods and retro games','Tokyo',5,'Miku',''],
+['Ikebukuro: Animate and rhythm arcades','Tokyo',8,'Miku','Look for Project DIVA'],
+['teamLab digital art','Tokyo',28,'Unique','Book ahead'],
+['Mount Takao hike','Tokyo',9,'Nature','Easy to moderate'],
+['Kamakura coast and trails','Tokyo',14,'Nature',''],
+['Yokosuka: battleship Mikasa','Tokyo',16,'JSDF','Naval port town'],
+['Tokorozawa Aviation Museum','Tokyo',10,'JSDF',''],
+['Cycle Lake Kawaguchiko, Fuji views','Fuji',15,'Nature','Weather dependent'],
+['Public or private hot spring','Fuji',30,'Nature','Confirm a solo private bath'],
+['Hamamatsu Air Park (JASDF museum)','Hamamatsu',0,'JSDF','Jets and cockpits; check closed days'],
+['Fushimi Inari early hike','Kyoto',4,'Sights','Go early'],
+['Arashiyama river and bamboo','Kyoto',8,'Nature',''],
+['Nara day: deer and giant Buddha','Kyoto',16,'Sights',''],
+['Kyoto Railway Museum','Kyoto',10,'Unique',''],
+['Dotonbori and Den Den Town','Osaka',5,'Sights','Food and figures'],
+['Minoh waterfall hike','Osaka',6,'Nature',''],
+['Osaka Castle park','Osaka',5,'Sights',''],
+['Round1 arcade and sports','Osaka',18,'Unique',''],
+['Sakai knife museum','Osaka',8,'Unique','Workshops need booking'],
+['Laundry and rest','Any',5,'Basics',''],
+['Travel day','Any',0,'Basics',''],
+['Pack and fly home','Tokyo',0,'Basics',''],
+...`Tokyo|Ueno Park and Ameyoko market|5|Sights
+Tokyo|Free city-hall observation deck|0|Sights
+Tokyo|Meiji Shrine forest walk|0|Nature
+Tokyo|Nakano Broadway collectibles|5|Mecha
+Fuji|Chureito Pagoda climb|3|Sights
+Fuji|Oishi Park lakeside|5|Nature
+Fuji|Panoramic Ropeway|8|Nature
+Hamamatsu|Instrument museum|6|Unique
+Hamamatsu|Yamaha Innovation Road (Vocaloid’s maker, book ahead)|0|Miku
+Hamamatsu|Castle park|3|Sights
+Hamamatsu|Gyoza dinner|7|Sights
+Kyoto|Nijo Castle|9|Sights
+Kyoto|Nishiki Market|8|Sights
+Kyoto|Kamo river stroll|0|Nature
+Osaka|Shinsekai streets|5|Sights
+Osaka|Umeda Sky Building view|13|Sights
+Any|Solo karaoke|7|Unique
+Any|Public bath|4|Basics`.split('\n').map(l=>{const[c,n,p,t]=l.split('|');return[n,c,+p,t,'']})];
+// length in quarter days, one digit per activity
+const Q='222222212422212224222122114'+'111111111111111111';
+const qn={1:'¼ day',2:'½ day',4:'Full day'};
+const stay=[['Tokyo, both stays','Nui. Hostel, Kuramae',11,22],['Fuji','K’s House Mt. Fuji',2,19],['Hamamatsu','Hostel or capsule, not chosen',1,25],['Kyoto','Len Kyoto Kawaramachi',4,22],['Osaka','The Pax Hostel',6,22]];
+// city, days, breakfast, lunch, dinner, snacks
+const food=[['Tokyo',12,3,6,7,4],['Fuji',2,3,7,8,4],['Hamamatsu',1,3,6,7,4],['Kyoto',4,3,6,7,4],['Osaka',7,3,5,7,4]];
+const start=[[0],[1],[5],[3],[8],[2],[24],[9],[25,12],[13],[25,14],[25],[15],[17],[16],[25,19],[20],[24],[22],[23],[21],[25],[6],[4],[24],[26]];
+const city=i=>i<8?'Tokyo':i<10?'Fuji':i<11?'Hamamatsu':i<15?'Kyoto':i<22?'Osaka':'Tokyo';
+const cats=['Lodging','Long-distance travel','Local transit','Meals','Snacks','Admissions','Hot spring','Merch','SIM, laundry, etc.'];
+const list=['Passport valid for the whole trip','Book flights','Check entry rules for your passport','Travel insurance','Ask hostels about age-18 rules and consent forms','Check any medicine is legal in Japan','Tell your bank; plan to carry some yen','eSIM or SIM','Set up Visit Japan Web','Get a Suica or other transit card plan','Send family your addresses','April: check Shizuhama and Miho air show dates','Book night bus and Fuji stay'];
+let S={days:start,b:[500,170,100,390,110,90,60,210,50],hiro:false,done:{}},tab='Trip',f='All';
+try{Object.assign(S,JSON.parse(localStorage.getItem('jp27b'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('jp27b',JSON.stringify(S))}catch(e){}};
+const date=i=>new Date(2027,4,18+i).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+// time windows: A any, L from 11 am, D done by 5 pm, M morning, E evening
+const W='ADDDDLLADADDDADMDADLDDADAAA'+'DADLDDDDDDEDDAAAAA';
+const T=['8 am','11 am','2 pm','5 pm','9 pm'];
+const time=(s,n)=>T[s]+' to '+T[s+n];
+const trips={8:'Tokyo to Kawaguchiko',10:'Kawaguchiko to Hamamatsu',11:'Hamamatsu to Kyoto',15:'Kyoto to Osaka',21:'Osaka to Tokyo (night bus)'};
+const spot={2:'Asaka, Saitama',3:'Odaiba, Tokyo',8:'Hachioji, Tokyo',9:'Kamakura',10:'Yokosuka',11:'Tokorozawa, Saitama',17:'Nara',20:'Minoh, Osaka',23:'Sakai, Osaka',31:'Fujiyoshida'};
+const where=(k,i,c)=>k==25&&trips[i]?trips[i]:spot[k]||(c=='Fuji'?'Fujikawaguchiko':c);
+
+// first 45: minutes each way, and which are recommended
+const M45=[0,10,45,35,35,15,15,30,60,70,60,50,15,20,30,25,45,50,20,15,40,20,20,30,0,0,0, 15,35,35,40,30,20,15,15,45,15,10,20,15,15,15,35,10,10];
+const R45=[2,3,5,6,9,10,12,14,15,17,19,20,31,35];
+I.forEach((x,k)=>Object.assign(x,{m:M45[k],r:R45.includes(k)}));
+let QQ=Q,WW=W;
+`Tokyo|Gundam Base store, Odaiba|10|Mecha|1|L|35|1
+Tokyo|JAXA Tsukuba space center|15|Mecha|2|D|80|1
+Tokyo|Railway Museum, Omiya|11|Unique|2|D|50
+Tokyo|National Science Museum, Ueno|5|Unique|2|D|15
+Tokyo|Edo-Tokyo Museum|6|Sights|2|D|15|1
+Tokyo|Tokyo National Museum|7|Sights|2|D|15
+Tokyo|Tsukiji outer market breakfast|12|Sights|1|M|25|1
+Tokyo|Senso-ji before the crowds|0|Sights|1|M|10|1
+Tokyo|Harajuku and Yoyogi Park|5|Sights|1|L|35
+Tokyo|Shimokitazawa thrift streets|10|Sights|1|L|40
+Tokyo|Shibuya Sky sunset view|17|Sights|1|E|35
+Tokyo|Shinjuku neon walk and arcades|10|Unique|1|E|30|1
+Tokyo|Ghibli Museum, Mitaka|7|Unique|2|D|50
+Tokyo|Batting cage and bowling|15|Unique|1|L|20
+Fuji|Oshino Hakkai spring ponds|3|Nature|1|D|30|1
+Fuji|Lake Sai bat cave and lava forest|5|Nature|2|D|40|1
+Fuji|Narusawa ice cave|3|Nature|1|D|40
+Fuji|Itchiku Kubota kimono art museum|11|Sights|1|D|20
+Fuji|Music Forest museum|13|Sights|1|D|20
+Fuji|Fuji-Q Highland rides|40|Unique|4|D|15
+Fuji|Hoto noodle dinner|10|Sights|1|E|15|1
+Fuji|Sunrise lakeside walk|0|Nature|1|M|10|1
+Hamamatsu|Suzuki history museum (book ahead)|0|Mecha|1|D|25|1
+Hamamatsu|Lake Hamana ride or walk|8|Nature|2|D|30
+Hamamatsu|Flower park|7|Nature|2|D|40
+Hamamatsu|Eel rice lunch|20|Sights|1|L|10
+Kyoto|Kinkaku-ji golden pavilion|4|Sights|1|D|40
+Kyoto|Philosopher’s Path|0|Nature|1|D|30
+Kyoto|Kurama to Kibune mountain hike|8|Nature|2|D|40|1
+Kyoto|Uji tea town|10|Sights|2|D|30
+Kyoto|Manga Museum|8|Unique|2|D|15|1
+Kyoto|Kiyomizu-dera and old lanes|3|Sights|2|D|20|1
+Kyoto|Gion and Pontocho evening walk|0|Sights|1|E|10|1
+Kyoto|Kyoto Station rooftop at night|0|Sights|1|E|15
+Osaka|Kaiyukan aquarium|18|Nature|2|A|35
+Osaka|Cup Noodles Museum, Ikeda|5|Unique|2|D|45|1
+Osaka|Osaka Science Museum|3|Unique|2|D|15
+Osaka|Himeji Castle day trip|22|Sights|4|D|80
+Osaka|Kobe: Kawasaki Good Times World and harbor|14|Mecha|4|D|50|1
+Osaka|Spa World baths|11|Unique|1|L|10
+Osaka|Tenjinbashi shopping street|5|Sights|1|L|15
+Osaka|Hozenji alley and street food|12|Sights|1|E|15|1`.split('\n').forEach(l=>{const[c,n,d,t,q,w,m,r]=l.split('|');const x=[n,c,+d,t,''];x.m=+m;x.r=!!r;I.push(x);QQ+=q;WW+=w});
+const mins=m=>m?' · 🚆 about '+m+' min each way':'';
+const opt=(k,day)=>{const n=+QQ[k],w=WW[k];return n==4?[0]:[0,1,2,3].filter(s=>s+n<=4&&(k==25&&day==21?s==3:w=='M'?s==0:w=='E'?s==3:w=='D'?s+n<=3:w=='L'?s>=1:true))}
+function place(ids,day){const opts=k=>opt(k,day);
+const order=[...ids].sort((a,b)=>(b==25)-(a==25)||opts(a).length-opts(b).length),used=[],out=[];
+const go=j=>{if(j==order.length)return true;const k=order[j],n=+QQ[k];for(const s of opts(k)){const r=[...Array(n).keys()].map(x=>s+x);if(r.some(q=>used[q]))continue;r.forEach(q=>used[q]=1);out.push({k,s});if(go(j+1))return true;out.pop();r.forEach(q=>used[q]=0)}return false};
+return go(0)?out:null}
+if(!S.plan){S.plan=S.days.map((d,i)=>(place(d,i)||[]).map(e=>[e.k,e.s]));save()}
+// fixed events: [start slot, slots shown, text, blocks time]
+const inn=[2,1,'Check in (usually from 3 pm)',0],out=[0,1,'Check out, then travel',1];
+const F={0:[[0,1,'Land 5:35 am, airport to hostel, drop bags',1],inn],8:[out,inn],10:[out,inn],11:[out,inn],15:[out,inn],
+21:[[0,1,'Check out, leave bags at the hostel',0],[3,1,'Collect bags, board night bus to Tokyo',1]],
+22:[[0,1,'Arrive on night bus, drop bags',0],inn],24:[[3,1,'Pack, weigh bags, check in for flight online',1]],
+25:[[0,4,'Check out early, be at the airport by 8:10 am, fly home 11:10 am',1]]};
+const fixedIds=[0,25,26];
+const blocked=i=>{const u=[0,0,0,0];(F[i]||[]).forEach(([q,n,,b])=>{if(b)for(let j=q;j<q+n;j++)u[j]=1});return u};
+const slotFor=(k,i)=>{const u=blocked(i);S.plan[i].forEach(([x,q])=>{for(let j=q;j<q+ +QQ[x];j++)u[j]=1});return opt(k,i).find(q=>openOK(i,k,q)&&![...Array(+QQ[k]).keys()].some(j=>u[q+j]))};
+let open='';
+const maps=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+const link=(u,t)=>`<a href="${u}" target="_blank" rel="noopener" style="color:var(--go);margin-right:12px">${t}</a>`;
+function panel(i,k){const c=city(i),q=I[k][0]+' '+(spot[k]||c)+' Japan';
+return `<div style="border-left:3px solid var(--go);padding-left:8px;margin:4px 0 10px"><b>Nearby</b>${near(k).filter(j=>!S.plan[i].some(e=>e[0]==j)).map(j=>`<div class=r><span>${I[j].r?'★ ':''}${I[j][0]}<br><small>${qn[QQ[j]]}, $${I[j][2]}, ${travel(G[k],G[j])} min from here</small></span>${slotFor(j,i)!==undefined?`<button data-plus=${i}.${j}>Add</button>`:'<small>No room</small>'}</div>`).join('')}
+<p>${link(maps('things to do near '+q),'Things to do')}${link(maps('cheap food near '+q),'Cheap food')}${link('https://www.google.com/search?q='+encodeURIComponent(q+' opening hours'),'Hours')}</p></div>`}
+// [activity ids, restaurants near them]
+const EATS=[[[1,52],['Daikokuya (tempura)','Sometaro (okonomiyaki)']],[[5],['Kyushu Jangara (ramen)','Go! Go! Curry']],[[3,45],['Tokyo Ramen Kokugikan Mai']],[[56,28],['Fuunji (dipping noodles)']],[[6],['Mutekiya (ramen)']],[[51],['Kitsuneya (beef bowl)']],[[55,53],['Uobei (conveyor sushi)']],[[12,13,32,33,65,66,63],['Hoto Fudo (hoto noodles)','Kosaku (hoto noodles)']],[[34,35,36,37],['Ishimatsu Gyoza','Mutsugiku (gyoza)']],[[39,40,77,75,38],['Chao Chao Gyoza','Sushi no Musashi']],[[72],['Omen (udon)']],[[16],['Arashiyama Yoshimura (soba)']],[[17],['Kamaiki (udon)','Nakatanidou (mochi)']],[[19,86],['Mizuno (okonomiyaki)','Takoyaki Wanaka']],[[41,84],['Kushikatsu Daruma']],[[85],['Harukoma (sushi)']]];
+const eats=k=>EATS.filter(e=>e[0].includes(k)).flatMap(e=>e[1]);
+let day=0;
+const base=i=>{const c=city(i);return c=='Fuji'?'K’s House Mt. Fuji':c=='Hamamatsu'?'Hamamatsu Station':stay.find(x=>x[0].startsWith(c))[1]};
+const loc=(k,i)=>I[k][0].split(':')[0]+', '+(spot[k]||city(i))+', Japan';
+const dir=(a,b)=>'https://www.google.com/maps/dir/?api=1&travelmode=transit&origin='+encodeURIComponent(a)+'&destination='+encodeURIComponent(b);
+function foodTab(){let h='<h1>Food</h1><small>Places near what you planned. Picked from memory, so check they’re open. Under 20: no alcohol.</small>';
+S.plan.forEach((d,i)=>{const a=d.filter(e=>I[e[0]][3]!='Basics').sort((x,y)=>x[1]-y[1]);if(!a.length)return;
+h+=`<h2>${date(i)}, ${city(i)}</h2>`+a.map(([k])=>`<div class=c><b>${I[k][0]}</b><br>${eats(k).map(r=>link(maps(r+' '+(spot[k]||city(i))),r)+'<br>').join('')||'<small>No pick yet. Cheap standbys: Sukiya, Matsuya.</small><br>'}${link(maps('cheap restaurants near '+loc(k,i)),'More nearby')}</div>`).join('')});return h}
+// city|name|$|type|quarters|window|recommended|lat,lon
+const MORE=`Tokyo|Imperial Palace East Gardens|0|Nature|1|D||35.69,139.75
+Tokyo|Kappabashi kitchen and knife street|5|Unique|1|L|1|35.71,139.79
+Tokyo|Nezu Shrine and Yanaka lanes|0|Sights|1|D|1|35.72,139.76
+Tokyo|Sumida river night walk|0|Nature|1|E||35.71,139.80
+Tokyo|Tokyo Skytree view|16|Sights|1|L||35.71,139.81
+Tokyo|Public gaming night in Akihabara|8|Unique|1|E||35.70,139.77
+Tokyo|Toyota and car showrooms, Aqua City|0|Mecha|1|L||35.63,139.78
+Fuji|Tenjo-yama trail and viewpoint|0|Nature|1|D|1|35.50,138.77
+Fuji|Lake Kawaguchi boat ride|8|Nature|1|D||35.51,138.76
+Fuji|Iyashi no Sato old village|4|Sights|2|D|1|35.50,138.66
+Fuji|Lakeside sunset stroll|0|Nature|1|E||35.52,138.76
+Hamamatsu|Act City observation deck|4|Sights|1|L||34.71,137.74
+Hamamatsu|Hamamatsu Science Museum|4|Unique|1|D||34.70,137.74
+Kyoto|To-ji pagoda and grounds|6|Sights|1|D||34.98,135.75
+Kyoto|Sanjusangen-do statue hall|4|Sights|1|D|1|34.99,135.77
+Kyoto|Daigo-ji temple and forest|10|Nature|2|D||34.95,135.82
+Kyoto|Teramachi arcades and games|5|Unique|1|L||35.01,135.77
+Kyoto|Night walk to Yasaka Shrine|0|Sights|1|E|1|35.00,135.78
+Osaka|Sumiyoshi Taisha shrine|0|Sights|1|D|1|34.61,135.49
+Osaka|Osaka Museum of Housing and Living|4|Sights|1|D||34.71,135.51
+Osaka|Osaka Bay ferris wheel at night|6|Sights|1|E||34.66,135.43
+Osaka|Amerikamura street culture|5|Sights|1|L||34.67,135.50
+Osaka|Nakanoshima riverside walk|0|Nature|1|A||34.69,135.50
+Osaka|Super Potato retro games|10|Unique|1|L|1|34.66,135.51`;
+// approximate map positions for the first 87 activities
+const G=`;35.71,139.80;35.76,139.59;35.62,139.78;35.65,139.79;35.70,139.77;35.73,139.72;35.66,139.74;35.63,139.24;35.31,139.55;35.28,139.67;35.80,139.47;35.52,138.76;35.50,138.76;34.75,137.70;34.97,135.77;35.01,135.68;34.68,135.84;34.99,135.74;34.67,135.50;34.85,135.47;34.69,135.53;34.66,135.50;34.58,135.47;;;;35.71,139.77;35.69,139.69;35.68,139.70;35.71,139.67;35.50,138.80;35.52,138.75;35.50,138.78;34.71,137.73;34.75,137.73;34.71,137.73;34.70,137.73;35.01,135.75;35.00,135.76;35.01,135.77;34.65,135.51;34.71,135.49;;;35.62,139.78;36.07,140.13;35.92,139.62;35.72,139.78;35.70,139.80;35.72,139.78;35.67,139.77;35.71,139.80;35.67,139.70;35.66,139.67;35.66,139.70;35.69,139.70;35.70,139.57;35.70,139.79;35.46,138.83;35.49,138.67;35.45,138.67;35.51,138.75;35.51,138.77;35.49,138.78;35.50,138.76;35.51,138.77;34.69,137.64;34.71,137.60;34.77,137.67;34.70,137.73;35.04,135.73;35.02,135.79;35.12,135.77;34.89,135.81;35.01,135.76;34.99,135.79;35.00,135.77;34.99,135.76;34.65,135.43;34.82,135.43;34.69,135.49;34.84,134.69;34.68,135.19;34.65,135.51;34.71,135.51;34.67,135.50`.split(';').map(x=>x?x.split(',').map(Number):null);
+MORE.split('\n').forEach(l=>{const[c,n,d,t,q,w,r,at]=l.split('|');const g=at.split(',').map(Number),x=[n,c,+d,t,''];G[I.length]=g;x.r=!!r;x.m=0;I.push(x);QQ+=q;WW+=w});
+const H={Tokyo:[35.70,139.79],Fuji:[35.50,138.77],Hamamatsu:[34.70,137.73],Kyoto:[35.00,135.77],Osaka:[34.65,135.51]};
+const travel=(a,b)=>{const km=Math.hypot((a[0]-b[0])*111,(a[1]-b[1])*91),m=km<1.2?km*14:km<15?10+km*2.5:30+km*.9;return Math.max(5,Math.round(m/5)*5)};
+I.forEach((x,k)=>{if(G[k]&&H[x[1]])x.m=travel(H[x[1]],G[k])});
+const prev=(i,q)=>{const ev=[...(F[i]||[]).filter(f=>f[0]<q).map(f=>({s:f[0],o:0,at:H[city(i)],name:'your hostel'})),...S.plan[i].filter(e=>e[1]<q&&G[e[0]]).map(e=>({s:e[1],o:1,at:G[e[0]],name:I[e[0]][0]}))].sort((a,b)=>b.s-a.s||b.o-a.o);return ev[0]||{at:H[city(i)],name:'your hostel'}};
+// tired days and days with a bus or move favour short, easy things
+const lockNote=(i,q,k)=>{const m=hop(i,k,q),hard=active.test(I[k][0])||+QQ[k]>2;
+if(i==0||i==1)return{n:hard?-6:m<=20?3:-3,r:m<=20&&!hard?'easy while jet lagged':''};
+if(i==22)return{n:hard?-5:restful.test(I[k][0])?4:0,r:restful.test(I[k][0])?'recover after the night bus':''};
+if(i==21)return{n:hard?-5:-m/10+(restful.test(I[k][0])?3:0),r:m<=20&&!hard?'easy before the night bus':''};
+if(trips[i])return{n:hard?-2:-m/20,r:''};
+return{n:0,r:''}};
+const hop=(i,k,q)=>G[k]?travel(prev(i,q).at,G[k]):5;
+const clock=m=>{const h=Math.floor(m/60);return (h%12||12)+':'+String(m%60).padStart(2,'0')+(h<12?' am':' pm')};
+const START=[480,660,840,1020];
+const legText=(i,k,q)=>G[k]?`🚆 ${hop(i,k,q)} min from ${prev(i,q).name}. Leave ${clock(START[q])}, arrive ${clock(START[q]+hop(i,k,q))}${hop(i,k,q)>+QQ[k]*70?' ⚠️ long trip for this block':''}<br>`:'';
+const near=k=>I.map((x,j)=>j).filter(j=>j!=k&&G[j]&&G[k]&&I[j][1]==I[k][1]&&!fixedIds.includes(j)).sort((a,b)=>travel(G[k],G[a])-travel(G[k],G[b])).slice(0,7);
+let mapPts=[],map=null;
+function dayMap(pts){mapPts=pts;return `<div class=c><div id=map style="height:320px;border-radius:8px;z-index:0"></div><small>H is your hostel. The dashed line shows stop order, not the train route. Positions are approximate.</small></div>`}
+function showMap(){if(map){map.remove();map=null}
+const el=document.getElementById('map');if(!el)return;
+if(!window.L){el.textContent='The map could not load. Check your connection.';return}
+map=L.map(el);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+mapPts.forEach((p,j)=>L.marker(p,{icon:L.divIcon({className:'pin',html:j||'H',iconSize:[26,26]})}).addTo(map));
+L.polyline([...mapPts,mapPts[0]],{dashArray:'6 6',color:'#00777c'}).addTo(map);
+map.fitBounds(L.latLngBounds(mapPts),{padding:[30,30],maxZoom:15})}
+function routeTab(){const i=day,d=[...S.plan[i]].sort((x,y)=>x[1]-y[1]).filter(e=>G[e[0]]),c=city(i),home=base(i)+', '+c;
+let h=`<h1>Route</h1><div class=r><button data-day=${Math.max(0,i-1)} aria-label="Previous day">‹</button><select id=day style="flex:1;min-width:0">${S.plan.map((_,j)=>`<option value=${j} ${j==i?'selected':''}>${date(j)}, ${trips[j]||city(j)}</option>`).join('')}</select><button data-day=${Math.min(25,i+1)} aria-label="Next day">›</button></div>`;
+h+=dayMap([H[c],...d.map(e=>G[e[0]])]);
+const rows=(F[i]||[]).map(([q,n,t])=>({s:q,o:0,h:`<div class=c><small><b>${time(q,n)}</b></small><br>🔒 ${t}</div>`}));
+let from=home;d.forEach(([k,q],j)=>{const m=hop(i,k,q),to=loc(k,i);rows.push({s:q,o:1,h:`<div class=c><b>${j+1}. ${I[k][0]}</b><br><small>From ${prev(i,q).name}: leave ${clock(START[q])}, arrive about ${clock(START[q]+m)}</small><br>${link(dir(prev(i,q).name=='your hostel'?home:from,to),'Transit directions')}</div>`});from=to});
+h+=rows.sort((a,b)=>a.s-b.s||a.o-b.o).map(r=>r.h).join('');
+if(trips[i]){const[a,b]=trips[i].replace(' (night bus)','').split(' to ');h+=`<p>${link(dir(a+', Japan',b+', Japan'),'Directions for '+trips[i])}</p>`}
+if(d.length){const[k,q]=d[d.length-1];if(i!=21)h+=`<div class=c>Back to ${base(i)}<br><small>About ${travel(G[k],H[c])} min</small><br>${link(dir(from,home),'Transit directions')}</div>`}else h+='<p>No outings planned. Add some on the Trip tab.</p>';
+return h+'<h2>Whole trip</h2><div class=c>Tokyo → Mt. Fuji (May 26) → Hamamatsu (May 28) → Kyoto (May 29) → Osaka (Jun 2) → night bus (Jun 8) → Tokyo</div>'}
+const restful=/bath|spring|noodle|gyoza|lunch|food|stroll|sunset/i,active=/hike|trail|cycle|climb|Round1|Fuji-Q|Takao/i;
+function why(i,k,q){const x=I[k],day=S.plan[i].filter(e=>e[1]<q&&I[e[0]][3]!='Basics').sort((a,b)=>a[1]-b[1]),all=[...S.plan.slice(0,i).flat(),...day].map(e=>I[e[0]][3]);
+const liked=x[3]=='Basics'?0:Math.min(all.filter(t=>t==x[3]).length,4),same=day.filter(e=>I[e[0]][3]==x[3]).length,last=day.length?I[day[day.length-1][0]][0]:'';
+let n=(x.r?2:0)+liked-same*2-hop(i,k,q)/15,r=liked?'more '+x[3]+', like earlier':'';
+if(active.test(last)&&restful.test(x[0])){n+=5;r='to unwind after your active stop'}else if(same)r='';
+if(!r&&hop(i,k,q)<=15)r='close to your last stop';
+const L=lockNote(i,q,k);return{n:n+L.n,r:L.r||r||(x.r?'my pick':'')}}
+const best=(i,q,ok)=>[...ok].sort((a,b)=>why(i,b,q).n-why(i,a,q).n);
+[['Hamarikyu Gardens','Tokyo',2,'Nature','D',0,[35.66,139.76]],['Zojo-ji and Tokyo Tower','Tokyo',8,'Sights','A',0,[35.66,139.75]],['Rikugien Garden','Tokyo',2,'Nature','D',0,[35.73,139.75]],['Kanda Myojin shrine','Tokyo',0,'Sights','D',0,[35.70,139.77]],['Mandarake Complex, Akihabara','Tokyo',5,'Mecha','L',0,[35.70,139.77]],['Sunshine Aquarium','Tokyo',17,'Nature','A',20,[35.73,139.72]],['Inokashira Park','Tokyo',0,'Nature','A',0,[35.70,139.57]],['Gotokuji cat temple','Tokyo',0,'Sights','D',0,[35.65,139.65]],['Kitaguchi Hongu Sengen Shrine','Fuji',0,'Sights','D',0,[35.47,138.79]],['Fujisan World Heritage Center','Fuji',3,'Unique','D',0,[35.50,138.77]],['Kawaguchiko Museum of Art','Fuji',6,'Sights','D',0,[35.52,138.76]],['Herb Hall','Fuji',0,'Nature','D',0,[35.51,138.77]],['Yagizaki Park','Fuji',0,'Nature','A',0,[35.51,138.76]],['Ubuyagasaki viewpoint','Fuji',0,'Nature','A',0,[35.51,138.76]],['Kawaguchi Asama Shrine','Fuji',0,'Sights','D',0,[35.53,138.77]],['Tenku no Torii viewpoint','Fuji',1,'Nature','D',0,[35.53,138.78]],['Honcho Street, Shimoyoshida','Fuji',0,'Sights','A',0,[35.49,138.81]],['Fujiomuro Sengen Shrine','Fuji',0,'Sights','D',0,[35.50,138.75]],['Lake Motosu viewpoint','Fuji',0,'Nature','D',0,[35.47,138.59]],['Lake Shoji lakeshore','Fuji',0,'Nature','D',0,[35.49,138.61]],['Lake Yamanaka swan boat','Fuji',7,'Nature','D',0,[35.42,138.87]],['Hana no Miyako flower park','Fuji',4,'Nature','D',0,[35.44,138.85]],['Fuji Visitor Center','Fuji',0,'Unique','D',0,[35.50,138.76]],['Koyodai lookout','Fuji',1,'Nature','D',0,[35.48,138.66]],['Kawaguchiko Gem Museum','Fuji',0,'Unique','D',0,[35.51,138.72]],['Fujiyama Museum','Fuji',7,'Sights','D',0,[35.49,138.78]],['Fujiyama Onsen','Fuji',12,'Nature','A',0,[35.49,138.78]],['Benifuji-no-yu bath','Fuji',7,'Nature','A',21,[35.43,138.85]],['Kaiun-no-yu bath','Fuji',11,'Nature','A',0,[35.51,138.77]],['Yurari hot spring','Fuji',11,'Nature','A',21,[35.46,138.70]],['Fujisan Station rooftop','Fuji',0,'Sights','A',20,[35.48,138.80]],['Narusawa roadside station','Fuji',5,'Sights','D',0,[35.47,138.71]],['Kawaguchiko Bridge walk','Fuji',0,'Nature','A',0,[35.52,138.75]],['Oishi Tsumugi craft hall','Fuji',8,'Unique','D',0,[35.52,138.75]],['Hamamatsu Fruit Park','Hamamatsu',7,'Nature','D',0,[34.82,137.73]],['Hamanako Garden Park','Hamamatsu',0,'Nature','D',0,[34.72,137.61]],['Kanzanji Ropeway','Hamamatsu',8,'Nature','D',0,[34.77,137.61]],['Kanzanji foot bath and lake','Hamamatsu',0,'Nature','A',0,[34.76,137.61]],['Hamanako music box museum','Hamamatsu',8,'Unique','D',0,[34.77,137.61]],['Hamanako Pal Pal park','Hamamatsu',25,'Unique','D',0,[34.76,137.61]],['Nakatajima Sand Dunes','Hamamatsu',0,'Nature','A',0,[34.66,137.74]],['Ryugashido limestone cave','Hamamatsu',7,'Nature','D',0,[34.84,137.63]],['Ryotan-ji temple garden','Hamamatsu',4,'Sights','D',16,[34.83,137.67]],['Hamamatsu Museum of Art','Hamamatsu',4,'Sights','D',0,[34.71,137.72]],['Hamamatsu City Museum','Hamamatsu',2,'Unique','D',0,[34.71,137.71]],['Gosha and Suwa shrines','Hamamatsu',0,'Sights','D',0,[34.71,137.73]],['Hamamatsu Hachiman Shrine','Hamamatsu',0,'Sights','D',0,[34.72,137.73]],['Lake Sanaru walk','Hamamatsu',0,'Nature','A',0,[34.71,137.69]],['Bentenjima torii sunset','Hamamatsu',0,'Nature','A',0,[34.69,137.61]],['Nukumori no Mori village','Hamamatsu',4,'Sights','D',0,[34.74,137.64]],['Unagi Pie Factory','Hamamatsu',0,'Unique','D',0,[34.73,137.64]],['Arai barrier checkpoint museum','Hamamatsu',3,'Sights','D',0,[34.69,137.56]],['Hoko-ji temple, Okuyama','Hamamatsu',4,'Sights','D',16,[34.85,137.60]],['Tenryu Hamanako local train','Hamamatsu',10,'Unique','A',0,[34.86,137.81]],['Honda Soichiro craft center','Hamamatsu',0,'Mecha','D',16,[34.85,137.81]],['Hamamatsu Zoo','Hamamatsu',3,'Nature','D',16,[34.76,137.60]],['Hamamatsu Festival kite hall','Hamamatsu',3,'Sights','D',16,[34.66,137.74]],['Sakanamachi old shopping streets','Hamamatsu',5,'Sights','L',0,[34.71,137.73]],['Zaza City arcade and shops','Hamamatsu',5,'Unique','L',0,[34.71,137.73]],['Yurakugai evening food street','Hamamatsu',15,'Sights','E',0,[34.71,137.73]],['Sawayaka hamburg steak','Hamamatsu',12,'Sights','A',0,[34.70,137.73]],['Toyoda Sakichi memorial house','Hamamatsu',0,'Mecha','D',0,[34.72,137.52]],['Station gyoza street dinner','Hamamatsu',8,'Sights','E',0,[34.70,137.73]],['Entetsu rooftop and food hall','Hamamatsu',8,'Sights','A',20,[34.70,137.73]],['Nanzen-ji temple','Kyoto',5,'Sights','D',0,[35.01,135.79]],['Ginkaku-ji silver pavilion','Kyoto',4,'Sights','D',0,[35.03,135.80]],['Heian Shrine garden','Kyoto',4,'Sights','D',0,[35.02,135.78]],['Tenryu-ji garden','Kyoto',4,'Sights','D',0,[35.02,135.67]],['Iwatayama monkey park','Kyoto',5,'Nature','D',16,[35.01,135.68]],['Ryoan-ji rock garden','Kyoto',4,'Sights','D',0,[35.03,135.72]],['Ninna-ji temple','Kyoto',5,'Sights','D',0,[35.03,135.71]],['Kitano Tenmangu shrine','Kyoto',0,'Sights','D',0,[35.03,135.74]],['Shimogamo forest shrine','Kyoto',0,'Nature','D',0,[35.04,135.77]],['Kyoto Imperial Palace grounds','Kyoto',0,'Sights','D',16,[35.03,135.76]],['Kyoto Botanical Garden','Kyoto',2,'Nature','D',0,[35.05,135.76]],['Kyoto Aquarium','Kyoto',16,'Nature','D',18,[34.99,135.75]],['Samurai and Ninja Museum','Kyoto',20,'Unique','D',18,[35.00,135.76]],['Toei Kyoto Studio Park','Kyoto',17,'Unique','D',0,[35.02,135.71]],['Nintendo Museum, Uji (ticket lottery)','Kyoto',22,'Mecha','D',18,[34.89,135.79]],['Tofuku-ji temple','Kyoto',7,'Sights','D',16,[34.98,135.77]],['Kennin-ji temple','Kyoto',5,'Sights','D',0,[35.00,135.77]],['Daitoku-ji temple','Kyoto',3,'Sights','D',0,[35.04,135.75]],['Mt. Hiei Enryaku-ji','Kyoto',10,'Nature','D',16,[35.07,135.84]],['Gekkeikan sake museum (look only)','Kyoto',4,'Sights','D',16,[34.93,135.76]],['Kyoto Tower view','Kyoto',6,'Sights','A',21,[34.99,135.76]],['Byodo-in temple','Kyoto',5,'Sights','D',0,[34.89,135.81]],['Shitenno-ji temple','Osaka',3,'Sights','D',16,[34.65,135.52]],['Namba Parks roof garden','Osaka',0,'Sights','A',0,[34.66,135.50]],['Abeno Harukas observatory','Osaka',12,'Sights','A',0,[34.65,135.51]],['Tempozan market hall','Osaka',5,'Sights','L',0,[34.66,135.43]],['Osaka Museum of History','Osaka',4,'Unique','D',0,[34.68,135.52]],['Nagai Botanical Garden','Osaka',2,'Nature','D',0,[34.61,135.52]],['Expo ’70 Park and Tower of the Sun','Osaka',3,'Nature','D',0,[34.81,135.53]],['Tsuruhashi Korea Town','Osaka',10,'Sights','A',0,[34.67,135.54]],['Nakazakicho lanes and cafes','Osaka',7,'Sights','L',0,[34.71,135.51]],['Hep Five ferris wheel','Osaka',5,'Unique','A',0,[34.70,135.50]],['Peace Osaka war museum','Osaka',2,'Unique','D',0,[34.68,135.53]],['Tennoji Park','Osaka',0,'Nature','A',0,[34.65,135.51]],['Grand Front tech showrooms','Osaka',0,'Mecha','L',0,[34.70,135.49]],['Animate Nipponbashi (Miku goods)','Osaka',5,'Miku','L',0,[34.66,135.51]],['Tombori river cruise','Osaka',10,'Sights','A',21,[34.67,135.50]],['Daisen burial mound walk','Osaka',0,'Sights','D',0,[34.56,135.49]],['Kishiwada Castle','Osaka',2,'Sights','D',0,[34.46,135.37]],['Katsuo-ji daruma temple','Osaka',3,'Sights','D',0,[34.87,135.49]],['Mandarake Grand Chaos','Osaka',5,'Mecha','L',0,[34.67,135.50]],['Nakanoshima science night views','Osaka',0,'Sights','E',0,[34.69,135.49]]].forEach(([n,c,d,t,w,cl,g])=>{const x=[n,c,d,t,''];x.r=false;x.m=travel(H[c],g);x.cl=cl;G[I.length]=g;I.push(x);QQ+='1';WW+=w});
+// usual closing hour (estimates) and whether a visit fits before it
+const CL={3:17,4:19,5:20,6:20,7:21,9:24,17:22,27:19,39:18,40:24,51:14,52:24};
+const closes=k=>I[k].cl||CL[k]||{D:17,L:20,E:23,M:24,A:22}[WW[k]];
+const openOK=(i,k,q)=>START[q]+hop(i,k,q)+Math.min(+QQ[k]*90,360)<=closes(k)*60;
+const PRICE={Sights:4,Nature:0,Unique:7};
+`Tokyo|Sights|Meguro River,35.64,139.70*;Ginza stroll,35.67,139.77*;Tokyo Station dome,35.68,139.77*;Nihonbashi bridge,35.68,139.77*;Hie Shrine,35.67,139.74;Nezu Museum,35.66,139.72;Mori Art Museum,35.66,139.73*;Roppongi Hills view,35.66,139.73*;Kiyosumi Teien,35.68,139.80;Fukagawa Edo Museum,35.68,139.80;Tomioka Hachiman,35.67,139.80;Sengaku-ji,35.64,139.74;Koenji streets,35.71,139.65*;Kagurazaka lanes,35.70,139.74*;Togoshi Ginza,35.62,139.72*;Sugamo Jizo-dori,35.73,139.74;Shibamata old street,35.76,139.88;Asakusa Culture Center deck,35.71,139.80*
+Tokyo|Nature|Shinjuku Gyoen,35.69,139.71;Koishikawa Korakuen,35.71,139.75;Kyu-Shiba-rikyu Garden,35.66,139.76;Yoyogi Park,35.67,139.69*;Ueno Shinobazu Pond,35.71,139.77*;Kasai Rinkai Park,35.64,139.86*;Odaiba seaside park,35.63,139.77*;Showa Kinen Park,35.70,139.39;Jindai Botanical Gardens,35.67,139.55;Arakawa riverside,35.75,139.80*
+Tokyo|Unique|Fire Museum,35.69,139.72;Police Museum,35.68,139.77;Advertising Museum,35.67,139.76;Printing Museum,35.71,139.74;Parasite Museum,35.63,139.71;Sumida Hokusai Museum,35.70,139.80;Sword Museum,35.70,139.80;Sumo Museum,35.70,139.79;Toy Museum,35.69,139.72;Toshiba Future Science Museum,35.53,139.70;NTT ICC tech art,35.68,139.69;Panasonic Creative Museum,35.62,139.78
+Kyoto|Sights|Sannen-zaka lanes,35.00,135.78*;Kodai-ji,35.00,135.78;Chion-in,35.01,135.78;Eikan-do,35.01,135.80;Honen-in,35.02,135.80;Shoren-in,35.01,135.78;Higashi Hongan-ji,34.99,135.76;Toyokuni Shrine,34.99,135.77;Mibu-dera,35.00,135.74;Koryu-ji,35.02,135.71;Myoshin-ji,35.02,135.72;Daikaku-ji,35.03,135.68;Gio-ji,35.02,135.67;Adashino Nenbutsu-ji,35.03,135.67;Kamigamo Shrine,35.06,135.75;Sanzen-in,35.12,135.83;Jakko-in,35.12,135.82;Fushimi Momoyama Castle grounds,34.94,135.78;Mampuku-ji,34.91,135.81;Ujigami Shrine,34.89,135.81;Shinsen-en,35.01,135.75;Ponto-cho lanes,35.01,135.77*
+Kyoto|Nature|Maruyama Park,35.00,135.78*;Keage Incline,35.01,135.79*;Okochi Sanso garden,35.02,135.67;Togetsukyo bridge,35.01,135.68*;Daimonji-yama hike,35.02,135.81;Takao Jingo-ji trail,35.05,135.67;Murin-an garden,35.01,135.79;Takaragaike pond,35.06,135.78*;Katsura River path,34.98,135.71*
+Kyoto|Unique|Shimadzu science memorial,35.01,135.77;Insect Museum,35.11,135.76;Costume Museum,34.99,135.75;Kyoto National Museum,34.99,135.77;Museum of Kyoto,35.01,135.76;Kyocera Museum of Art,35.01,135.78;Nishijin Textile Center,35.03,135.75;Lake Biwa Canal Museum,35.01,135.79;Fureaikan craft museum,35.01,135.78
+Osaka|Sights|Namba Yasaka Shrine,34.66,135.50;Imamiya Ebisu,34.65,135.50;Ikukunitama Shrine,34.67,135.52;Osaka Tenmangu,34.70,135.51;Isshin-ji,34.65,135.52;Horikoshi Shrine,34.65,135.52;Central Public Hall,34.69,135.50*;Shinsaibashi arcade,34.67,135.50*;Orange Street Horie,34.67,135.49*;Kizu market,34.66,135.50;Sennichimae Doguyasuji,34.66,135.50*;Karahori arcade,34.68,135.52*;Fukushima alleys,34.70,135.49*;Kyobashi streets,34.70,135.53*;Hirano old town,34.62,135.55;Mozu Hachiman,34.56,135.48;Sakai City Museum,34.56,135.49;Nara-style Shitennoji garden,34.65,135.52
+Osaka|Nature|Utsubo Park,34.68,135.49*;Kema Sakuranomiya riverside,34.71,135.52*;Tsurumi Ryokuchi,34.71,135.58;Hattori Ryokuchi,34.78,135.49;Sumiyoshi Park,34.61,135.49*;Keitakuen Garden,34.65,135.51;Settsukyo gorge,34.88,135.59;Mt. Ikoma trail,34.68,135.68;Hoshida suspension bridge,34.76,135.68;Yodogawa riverbank,34.72,135.50*
+Osaka|Unique|Instant ramen shop walk,34.69,135.51;Water Supply Memorial,34.73,135.52;Kamigata Ukiyoe Museum,34.67,135.50;National Museum of Art,34.69,135.49;Museum of Ethnology,34.81,135.53;Liberty of trams Hankai ride,34.63,135.50*;Cosmo Tower view,34.64,135.42*;Glico sign night photo,34.67,135.50*
+Fuji|Sights|Fujiyoshida Sengen lanes,35.48,138.80;Kubota maple corridor,35.52,138.76*;Katsuyama Fuji Omuro grounds,35.50,138.74;Oshino Shibokusa Shrine,35.46,138.84;Saiko lakeshore village,35.50,138.69;Gekko-ji street,35.48,138.81*
+Fuji|Nature|Mt. Mitsutoge hike,35.55,138.81;Panorama-dai hike,35.47,138.60;Shakushi-yama hike,35.55,138.83;Lake Saiko campground shore,35.50,138.68*;Nagasaki Park,35.52,138.75*;Lake Yamanaka cycle path,35.42,138.87*;Shiraito Falls,35.31,138.59
+Hamamatsu|Sights|Iinoya Shrine,34.83,137.67;Kamoe Kannon temple,34.72,137.71;Hamamatsu Toshogu,34.71,137.72;Akihasan Hongu lower shrine,34.98,137.87;Futamata Castle ruins,34.86,137.81;Washizu Honko-ji,34.71,137.54
+Hamamatsu|Nature|Magome River walk,34.70,137.75*;Sakuma Park,34.72,137.71*;Mikatahara fields,34.77,137.71;Okuhamanako cycle path,34.80,137.57*;Hamanako north shore,34.79,137.58*;Kiga onsen riverside,34.82,137.65`.split('\n').forEach(l=>{const[c,t,v]=l.split('|');v.split(';').forEach(it=>{const late=it.endsWith('*'),[n,a,b]=it.replace('*','').split(','),g=[+a,+b];if(I.some(x=>x[0]==n))return;const x=[n,c,PRICE[t],t,''];x.r=false;x.m=travel(H[c],g);G[I.length]=g;I.push(x);QQ+='1';WW+=late?'A':'D'})});
+// extra Tokyo places: name,lat,lon (* = open into the evening)
+[['Sights',4,'Yasukuni Shrine,35.69,139.74;National Diet Building,35.68,139.75;Akasaka Palace,35.68,139.73;Hibiya Park lanes,35.67,139.76*;Marunouchi lights,35.68,139.76*;Kabukiza theatre exterior,35.67,139.77*;Tsukiji Hongan-ji,35.67,139.77;Suitengu Shrine,35.68,139.79;Ningyocho old shops,35.69,139.78;Yushima Tenjin,35.71,139.77;Kyu-Iwasaki-tei house,35.71,139.77;Asakura sculpture house,35.73,139.77;Yanaka Ginza,35.73,139.77*;Imado Shrine,35.72,139.80;Hanayashiki streets,35.72,139.79;Nakamise night walk,35.71,139.80*;Jimbocho bookshops,35.70,139.76*;Ochanomizu guitar street,35.70,139.76*;Ameyoko night food,35.71,139.77*;Monzen-nakacho,35.67,139.80*;Tsukishima monja street,35.66,139.78*;Toyosu market,35.65,139.79;Azabu-juban,35.65,139.74*;Omotesando architecture walk,35.67,139.71*;Cat Street,35.67,139.70*;Daikanyama,35.65,139.70*;Nakameguro,35.64,139.70*;Jiyugaoka,35.61,139.67*;Sangenjaya alleys,35.64,139.67*;Kichijoji Sun Road,35.70,139.58*;Shin-Okubo Korea town,35.70,139.70*;Golden Gai exterior walk,35.69,139.70*;Ikegami Honmon-ji,35.58,139.71;Nishiarai Daishi,35.78,139.79'],['Nature',0,'Kitanomaru Park,35.69,139.75;Chidorigafuchi moat,35.69,139.75*;Mukojima-Hyakkaen garden,35.72,139.82;Kyu-Furukawa Gardens,35.74,139.75;Asukayama Park,35.75,139.74;Toyama Park,35.70,139.71;Arisugawa Park,35.65,139.72;Institute for Nature Study,35.64,139.72;Komazawa Park,35.63,139.66*;Kinuta Park,35.63,139.62;Todoroki riverside,35.60,139.65;Tama River walk,35.61,139.63*;Zenpukuji Park,35.72,139.59;Shakujii Park,35.74,139.60;Hikarigaoka Park,35.77,139.63;Mizumoto Park,35.79,139.87;Kiba Park,35.67,139.81;Wakasu seaside,35.62,139.83;Jonanjima plane watching,35.58,139.78*;Haneda observation deck,35.55,139.79*'],['Unique',7,'Showa-kan museum,35.70,139.75;Currency Museum,35.69,139.77;Postal Museum,35.71,139.81;Tobacco and Salt Museum,35.71,139.81;Bicycle Culture Center,35.67,139.74;Archery and Kite Museum,35.68,139.77;Meguro Sky Garden,35.65,139.69;Samurai Museum Shinjuku,35.70,139.70;Shitamachi Museum,35.71,139.77;Drum Museum,35.71,139.79;Bag Museum,35.70,139.79;Suginami Animation Museum,35.71,139.61;Toshima Tokiwaso Manga Museum,35.73,139.69;Yayoi manga art museum,35.72,139.76;21_21 Design Sight,35.67,139.73;National Art Center,35.67,139.73;Watari contemporary art,35.67,139.71;Tokyo Photographic Museum,35.64,139.71;Museum of Contemporary Art,35.68,139.81;Kite and aviation: Narita-style Haneda museum,35.55,139.75'],['Mecha',5,'Radio Kaikan figure floors,35.70,139.77*;Yodobashi hobby floor,35.70,139.77*;Akihabara radio parts stalls,35.70,139.77;Nakano Mandarake figures,35.71,139.67*;Ikebukuro Sunshine hobby shops,35.73,139.72*;Tamiya Plamodel Factory Shimbashi,35.67,139.76*;Honda Welcome Plaza Aoyama,35.67,139.72;Nissan Crossing Ginza,35.67,139.76*;Maritime museum outdoor ships,35.62,139.77;Science Technology Museum,35.69,139.76'],['Miku',5,'Animate Akihabara,35.70,139.77*;Gamers Akihabara,35.70,139.77*;Melonbooks Akihabara,35.70,139.77*;Surugaya used goods,35.70,139.77*;Lashinbang Ikebukuro,35.73,139.72*;K-Books Ikebukuro,35.73,139.72*;Taito arcade rhythm games,35.70,139.77*;GiGO Ikebukuro arcade,35.73,139.71*']].forEach(([t,price,v])=>v.split(';').forEach(it=>{const late=it.endsWith('*'),[n,a,b]=it.replace('*','').split(','),g=[+a,+b];if(n.startsWith('Kite and aviation')||I.some(x=>x[0]==n))return;const x=[n,'Tokyo',price,t,''];x.r=false;x.m=travel(H.Tokyo,g);G[I.length]=g;I.push(x);QQ+='1';WW+=late?'A':'D'}));
+// a new pick wins: set aside whatever it makes impractical
+function setAside(i,k){const d=()=>[...S.plan[i]].sort((a,b)=>a[1]-b[1]);S.held=S.held||[];
+for(const e of d()){if(e[0]==k||!G[e[0]])continue;const list=d(),j=list.indexOf(e),p=list[j-1],nx=list[j+1];let why='';
+if(!openOK(i,e[0],e[1]))why='you could no longer get there before it closes';
+else if(active.test(I[e[0]][0])&&active.test(I[k][0]))why='two strenuous outings in one day is a lot';
+else if(G[k]&&((p&&p[0]==k)||(nx&&nx[0]==k))&&travel(G[k],G[e[0]])>60)why='it is over an hour from '+I[k][0];
+if(why){S.plan[i].splice(S.plan[i].indexOf(e),1);S.held.push([e[0],i,why,e[1]])}}}
+const addPick=(i,k,q)=>{S.plan[i].push([k,q]);setAside(i,k);save();draw()};
+const better=(k,i)=>S.plan.findIndex((d,j)=>j!=i&&city(j)==city(i)&&!d.some(e=>e[0]==k||(active.test(I[e[0]][0])&&active.test(I[k][0])))&&slotFor(k,j)!==undefined);
+const heldRows=i=>(S.held||[]).map((h,n)=>{if(h[1]!=i)return'';const j=better(h[0],i);return `<div class=r><small class=warn>Set aside: <b>${I[h[0]][0]}</b>, ${h[2]}.</small><span>${j>=0?`<button data-move=${n}.${j}>Move to ${date(j)}</button> `:''}<button data-back=${n}>Undo</button></span></div>`}).join('');
+const ABOUT=`Asakusa and Kuramae|Old-Tokyo streets and small craft shops. Browse, snack and watch makers.
+Rikkun|The army’s public center, with vehicles and gear. Look around the displays.
+Unicorn Gundam|A life-size mobile suit plus a science museum. See the statue and try robot exhibits.
+Small Worlds|Detailed moving miniature cities. Watch tiny trains, planes and launches.
+Akihabara: Miku|The electronics and anime district. Hunt figures, old games and arcade prizes.
+Ikebukuro|A big anime shopping area. Shop Animate and play rhythm games.
+teamLab|Room-sized digital art. Walk through light installations.
+Mount Takao|A forested mountain near Tokyo. Hike up, or ride partway, and see the temple.
+Kamakura|A seaside town with temples and hills. Walk trails to the Great Buddha and coast.
+Mikasa|A preserved battleship from 1905. Tour the decks and exhibits.
+Tokorozawa Aviation|Japan’s early flight history. See real aircraft and try simulators.
+Cycle Lake|A lakeside ride facing Mt. Fuji. Rent a bike and stop at viewpoints.
+hot spring|A natural thermal bath. Wash first, then soak; check tattoo rules.
+Hamamatsu Air Park|The air force’s museum. See jets up close and sit in cockpits.
+Fushimi Inari|A mountain shrine with thousands of red gates. Climb as far as you like.
+Arashiyama|A river district with a bamboo grove. Stroll the bridge, grove and temples.
+Nara day|An old capital with a huge bronze Buddha. Walk the park and meet deer.
+Railway Museum|Real trains, old and new. Climb aboard and view the model layout.
+Dotonbori|Osaka’s neon food street and figure shops. Eat, photograph and browse.
+Minoh|A wooded valley walk to a waterfall.
+JAXA|Japan’s space agency campus. See rockets and satellite displays.
+Gundam Base|The flagship model-kit store. Browse kits and displays.
+Gion|Kyoto’s old entertainment quarter. Walk the lantern-lit lanes and respect privacy.
+Kurama|A hike between two mountain villages, past temples and cedar forest.
+Cup Noodles|A museum of instant ramen. Design and pack your own cup.
+Good Times World|Kawasaki’s museum of motorcycles, helicopters and trains. Climb on exhibits.
+Senso-ji|Tokyo’s oldest temple. Walk the gate, stalls and incense hall.
+Meiji|A shrine inside a large city forest. Walk the paths quietly.
+Kinkaku|A gold-leaf temple on a pond. Follow the one-way garden path.
+Kiyomizu|A hillside temple with a wooden stage. Climb the old lanes to it.`.split('\n').map(l=>l.split('|'));
+const GEN={Sights:'A local landmark or neighborhood. Walk around, look and take photos.',Nature:'An outdoor spot. Walk, sit and enjoy the view.',Unique:'A hands-on or unusual stop. Look around and try what is offered.',Mecha:'A stop for machines and models. See the displays and browse.',JSDF:'A military or aviation history stop. See the exhibits.',Miku:'A stop for Miku and anime goods. Browse and shop.',Basics:'A practical errand or rest.'};
+const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fullText=k=>(S.info||{})[I[k][0]];
+let sample=null;if(window.claude&&claude.use)claude.use('sample').then(x=>{sample=x});
+async function describe(btn,k){const box=btn.previousElementSibling,old=box.textContent;
+if(!sample){box.textContent=old+' (Full descriptions only work when this planner is opened in Claude.)';return}
+btn.disabled=true;btn.textContent='Writing…';
+try{const r=await sample(`Write two short paragraphs for a first-time visitor to Japan about "${I[k][0]}" (${spot[k]||I[k][1]}). First: what it is and why it is worth seeing. Second: what you actually do there and one practical tip. Plain text, no headings. The visitor is 18, so suggest no alcohol. Do not state prices or opening hours. If you are not sure this place exists or what it is, say so plainly instead of guessing.`,{onText:({text})=>{box.textContent=text}});
+box.textContent=r.text;S.info=S.info||{};S.info[I[k][0]]=r.text;save();btn.remove()}
+catch(e){box.textContent=old+' Could not write it just now. Try again later.';btn.disabled=false;btn.textContent='Write full description'}}
+const about=k=>{const b=ABOUT.find(a=>I[k][0].includes(a[0])),q=I[k][0]+' '+(spot[k]||I[k][1])+' Japan';return `<details style="padding:2px 0"><summary style="color:var(--go);padding:6px 0">About & photos</summary>${I[k].chk?`<small>✓ ${I[k].chk}</small>`:'<small>Price is an estimate, not checked.</small>'}<p style="margin:4px 0;white-space:pre-line">${fullText(k)?esc(fullText(k)):b?b[1]:GEN[I[k][3]]}</p>${fullText(k)?'':`${window.claude?`<button data-desc=${k}>Write full description</button><br>`:''}`}${link('https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q),'See photos')}${link('https://www.google.com/search?q='+encodeURIComponent(q),'Read more')}</details>`};
+// prices looked up online on Dec 27, 2026: [name pattern, yen, note]
+[[/teamLab/,3800,'from ¥3,800; varies by date and time'],[/Miraikan/,210,'Miraikan ¥210 for age 18 and under; closed for work until April 22, 2027'],[/Small Worlds/,3200,'adult ¥3,200 (reseller listing)'],[/Kyoto Railway Museum/,1900,'¥1,900 at the door from March 2027 (¥1,800 in advance)'],[/^Kiyomizu-dera/,500,'¥500'],[/^Kinkaku/,500,'¥500'],[/^Ginkaku/,1000,'¥1,000'],[/^Nijo Castle/,1300,'¥1,300 with Ninomaru Palace']].forEach(([re,yen,note])=>I.forEach(x=>{if(re.test(x[0])){x[2]=Math.round(yen/161);x.chk='Price checked Dec 2026: '+note}}));
+let pick=null,find='',cat='All',more=8;
+function results(i,q){const c=city(i),d=S.plan[i],u=blocked(i);d.forEach(([k,s])=>{for(let j=s;j<s+ +QQ[k];j++)u[j]=1});
+let ok=I.map((x,k)=>k).filter(k=>!fixedIds.includes(k)&&(I[k][1]==c||I[k][1]=='Any')&&!d.some(e=>e[0]==k)&&opt(k,i).includes(q)&&openOK(i,k,q)&&![...Array(+QQ[k]).keys()].some(j=>u[q+j]));
+const top=best(i,q,ok).slice(0,4);
+ok=ok.filter(k=>(cat=='All'||I[k][3]==cat||(cat=='Picks'&&(I[k].r||top.includes(k))))&&I[k][0].toLowerCase().includes(find.toLowerCase()));
+ok.sort((a,b)=>hop(i,a,q)-hop(i,b,q));
+if(cat=='All'&&!find)ok=[...top,...ok.filter(k=>!top.includes(k))];
+return ok.slice(0,more).map(k=>`<div class=c><div class=r><span><b>${esc(I[k][0])}</b><br><small>${top.includes(k)&&why(i,k,q).r?'★ '+why(i,k,q).r+'<br>':''}${qn[QQ[k]]} · ${hop(i,k,q)} min away · $${I[k][2]}</small></span><button class=go data-plus=${i}.${k}.${q}>Add</button></div>${about(k)}</div>`).join('')+(ok.length>more?`<button class=wide data-more=1>Show more (${ok.length-more} left)</button>`:ok.length?'':'<p><small>Nothing fits. Try another filter.</small></p>')}
+function dayView(){const i=day,c=city(i),d=S.plan[i],u=blocked(i);d.forEach(([k,s])=>{for(let j=s;j<s+ +QQ[k];j++)u[j]=1});
+let h=`<div class=days>${S.plan.map((p,j)=>`<button data-go=${j} class="${j==i?'on':''}">${date(j).replace(',','')}</button>`).join('')}</div><h1>${date(i)}</h1><small>Day ${i+1} of 26 · ${trips[i]||c}</small>${heldRows(i)}`;
+for(let q=0;q<4;q++){let body='';
+(F[i]||[]).filter(f=>f[0]==q).forEach(([,n,t])=>body+=`<div class="c lock">🔒 ${t}${n>1?`<br><small>${time(q,n)}</small>`:''}</div>`);
+d.forEach(([k,s],j)=>{if(s!=q)return;const key=i+'.'+k;body+=`<div class=c><b>${I[k].r?'★ ':''}${I[k][0]}</b><br><small>${time(q,+QQ[k])} · $${I[k][2]}${G[k]?' · 🚆 '+hop(i,k,q)+' min':''}</small>${openOK(i,k,q)?'':'<br><b class=warn>⚠️ Closes too early for this time</b>'}${about(k)}<div class=r><button data-near=${key}>${open==key?'Hide nearby':'Nearby'}</button><button data-rm=${i}.${j}>Remove</button></div>${open==key?panel(i,k):''}</div>`});
+if(!u[q])body+=pick==q?`<div class=r><b>Pick something</b><button data-close=1>Close</button></div><input id=find placeholder="Search places" value="${esc(find)}" style="width:100%"><div class=chips>${['All','Picks','Nature','Sights','Unique','Mecha','JSDF','Miku'].map(t=>`<button data-cat=${t} class="${t==cat?'on':''}">${t}</button>`).join('')}</div><div id=res>${results(i,q)}</div>`:`<button class="wide add" data-open=${q}>+ Add something</button>`;
+h+=`<h2>${time(q,1)}</h2>${body||'<small>Continues from above</small>'}`}
+return h+`<div class=r style="margin-top:20px"><button data-go=${Math.max(0,i-1)}>‹ Previous day</button><button data-go=${Math.min(25,i+1)}>Next day ›</button></div>`}
+function draw(){let h='';
+if(!S.v2){S.plan.forEach((d,i)=>{const old=d.filter(e=>!fixedIds.includes(e[0])),u=blocked(i);S.plan[i]=[];old.forEach(([k,q])=>{const fits=x=>![...Array(+QQ[k]).keys()].some(j=>u[x+j]);const x=fits(q)?q:opt(k,i).find(fits);if(x!==undefined){S.plan[i].push([k,x]);for(let j=x;j<x+ +QQ[k];j++)u[j]=1}})});S.v2=1;save()}
+if(tab=='Trip'){h=dayView();
+}else if(tab=='Ideas'){const used=S.plan.flat().map(e=>e[0]);
+h='<h1>Ideas</h1>'+['All','Miku','Mecha','JSDF','Nature','Sights','Unique'].map(t=>`<button data-f=${t} ${t==f?'style="border-color:var(--go)"':''}>${t}</button> `).join('');
+h+=I.map((x,k)=>x[3]!='Basics'&&(f=='All'||f==x[3])?`<div class=c><b>${x[0]}</b><br><small>${x[1]}, about $${x[2]}${mins(x.m)}. ${x.r?'★ Recommended. ':''}${x[4]}${about(k)}</small><br><small>${used.includes(k)?'In your trip':'Not in your trip. Add it from a '+x[1]+' day.'}</small></div>`:'').join('');
+h+='<p><small>Hatsune Miku’s Magical Mirai 2027 is July to August, after you leave.</small></p>';
+}else if(tab=='Food'){h=foodTab();
+}else if(tab=='Route'){h=routeTab();
+}else if(tab=='Stays'){const p=S.p||stay.map(s=>s[3]),lodge=stay.reduce((a,s,i)=>a+s[2]*p[i],0),eat=food.reduce((a,f)=>a+f[1]*(f[2]+f[3]+f[4]+f[5]),0);
+h='<h1>Stays and food</h1><h2>Hostels, per night</h2>'+stay.map((s,i)=>`<div class=c><b>${s[1]}</b><br><small>${s[0]}, ${s[2]} night${s[2]>1?'s':''}</small><label class=r><span>$ per night <input type=number min=0 data-p=${i} value=${p[i]}></span><b>$${s[2]*p[i]}</b></label></div>`).join('')+`<p>24 hostel nights: <b>$${lodge}</b>, plus 1 night on the bus.</p><h2>Food per day</h2>`+food.map(f=>`<div class=c><div class=r><b>${f[0]}</b><b>$${f[2]+f[3]+f[4]+f[5]} a day</b></div><small>Breakfast $${f[2]}, lunch $${f[3]}, dinner $${f[4]}, snacks $${f[5]}</small></div>`).join('')+`<p>26 days of food: <b>$${eat}</b></p><button data-use=${lodge}>Use these totals in Budget</button><p><small>Planning estimates, not booked prices.</small></p>`;
+}else if(tab=='Budget'){const t=S.b.reduce((a,b)=>a+b,0)+(S.hiro?120:0);
+h=`<h1>$${t.toLocaleString()}</h1><p>estimated ground cost. $${Math.abs(2200-t).toLocaleString()} ${t>2200?'over':'under'} your $2,200 ground limit. Emergency $200 and flights (not booked yet, about $797) are separate.</p>`;
+h+=cats.map((c,i)=>`<label class=r>${c}<input type=number min=0 data-b=${i} value=${S.b[i]}></label>`).join('');
+h+=`<label class=r>Add Hiroshima and Miyajima (+$120)<input type=checkbox id=hiro ${S.hiro?'checked':''}></label><small>All estimates. Editing the itinerary does not change these figures.</small>
+`;
+}else{h='<h1>Before you go</h1>'+list.map((x,i)=>`<label class="c r">${x}<input type=checkbox data-ck=${i} ${S.done[i]?'checked':''}></label>`).join('')}
+v.innerHTML=h;if(typeof document!='undefined')showMap();const on=v.querySelector&&v.querySelector('.days .on');if(on)on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.offsetLeft-120;n.innerHTML=['Trip','Food','Route','Ideas','Stays','Budget','List'].map(x=>`<button class="${x==tab?'on':''}" data-t=${x}>${x}</button>`).join('')}
+onclick=e=>{const d=e.target.dataset;
+if(d.t){tab=d.t;draw();scrollTo(0,0)}
+if(d.f){f=d.f;draw()}
+if(d.go){day=+d.go;pick=null;open='';draw();scrollTo(0,0)}
+if(d.open){pick=+d.open;find='';cat='All';more=8;draw()}
+if(d.close){pick=null;draw()}
+if(d.cat){cat=d.cat;more=8;draw()}
+if(d.more){more+=12;draw()}
+if(d.day){day=+d.day;draw()}
+if(d.desc)describe(e.target,+d.desc);
+if(d.near){open=open==d.near?'':d.near;draw()}
+if(d.plus){const[i,k,at]=d.plus.split('.').map(Number),q=at>=0?at:slotFor(k,i);if(q!==undefined){pick=null;addPick(i,k,q)}}
+if(d.move){const[n,j]=d.move.split('.').map(Number),k=S.held[n][0];S.held.splice(n,1);addPick(j,k,slotFor(k,j))}
+if(d.back){const[k,i,,q]=S.held.splice(+d.back,1)[0];S.plan[i].push([k,q]);save();draw()}
+if(d.use){S.b[0]=+d.use;S.b[3]=413;S.b[4]=104;save();tab='Budget';draw();scrollTo(0,0)}
+if(d.rm){const[i,j]=d.rm.split('.');S.plan[i].splice(j,1);save();draw()}};
+oninput=e=>{if(e.target.id=='find'){find=e.target.value;more=8;res.innerHTML=results(day,pick)}};
+onchange=e=>{const t=e.target,d=t.dataset;
+if(t.id=='day'){day=+t.value;draw()}
+if(d.add){const[i,q]=d.add.split('.').map(Number);addPick(i,+t.value,q)}
+if(d.b){S.b[d.b]=Math.max(0,+t.value||0);save();draw()}
+if(d.p){S.p=S.p||stay.map(s=>s[3]);S.p[d.p]=Math.max(0,+t.value||0);save();draw()}
+if(d.ck){S.done[d.ck]=t.checked;save()}
+if(t.id=='hiro'){S.hiro=t.checked;save();draw()}};
+draw();
+</script></body></html>
